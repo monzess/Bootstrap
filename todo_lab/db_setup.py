@@ -1,36 +1,44 @@
-import sqlite3  # Подключаем встроенный модуль Python для работы с SQLite (он уже есть в стандартной библиотеке).
+import sqlite3
+from datetime import datetime
 
-DB_NAME = "todo.db"  # Это имя файла БД: в SQLite база данных - это обычный файл на диске.
+# Имя файла базы данных
+import os
+DB_NAME = os.path.join(os.path.dirname(__file__), "todo.db")
 
-conn = sqlite3.connect(DB_NAME)  # Открываем соединение с файлом БД; если файла ещё нет - он будет создан автоматически.
-cursor = conn.cursor()  # Создаём «курсор» - объект, через который выполняются SQL-команды.
 
-cursor.execute(  # Выполняем SQL-команду (одну строку SQL).
-    "CREATE TABLE IF NOT EXISTS tasks ("  # Создаём таблицу tasks, если её ещё нет (IF NOT EXISTS защищает от ошибки при повторном запуске). 
-    "id INTEGER PRIMARY KEY, "  # Поле id - целое и является первичным ключом; SQLite сам подставит id, если мы его не укажем. 
-    "title TEXT"  # Поле title - текст: здесь будем хранить название задачи. 
-    ")"  # Закрываем круглые скобки в SQL.
-)  # Заканчиваем вызов cursor.execute(...).
+def configure_database():
+    """Настройка структуры базы данных и добавление тестовых данных"""
+    connection = sqlite3.connect(DATABASE)
+    db_cursor = connection.cursor()
 
-cursor.execute(  # Выполняем INSERT - добавляем одну строку в таблицу.
-    "INSERT INTO tasks (title) VALUES (?)",  # Значение title передаём через плейсхолдер ?, а не склейкой строк.
-    ("Купить молоко",)  # Это кортеж параметров: запятая важна, потому что кортеж из одного элемента пишется (x,).
-)  # Завершаем выполнение первого INSERT.
+    # Создание таблицы для задач
+    db_cursor.execute("""
+        CREATE TABLE IF NOT EXISTS items (
+            task_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_name TEXT NOT NULL,
+            completed INTEGER DEFAULT 0
+        )
+    """)
 
-cursor.execute(  # Добавляем ещё одну задачу, чтобы было что читать через SELECT.
-    "INSERT INTO tasks (title) VALUES (?)",  # Тот же запрос: меняется только значение.
-    ("Сделать домашку",)  # Второе значение для вставки (тоже кортеж из одного элемента).
-)  # Завершаем второй INSERT.
+    # Генерация тестовых данных
+    sample_tasks = [
+        ("Приготовить завтрак", 0),
+        ("Прочитать книгу", 0),
+        ("Погулять с собакой", 1),
+        ("Посмотреть фильм", 0)
+    ]
 
-conn.commit()  # Сохраняем изменения в файле БД: INSERT/UPDATE/DELETE обычно требуют commit(), чтобы данные точно записались.
+    # Добавление тестовых данных в таблицу
+    db_cursor.executemany(
+        "INSERT INTO items (task_name, completed) VALUES (?, ?)",
+        sample_tasks
+    )
 
-cursor.execute("SELECT id, title FROM tasks")  # Выполняем SELECT: просим вернуть все задачи (id и title) из таблицы tasks.
-rows = cursor.fetchall()  # Получаем все строки результата сразу: это будет список кортежей [(id, title), (id, title), ...].
+    connection.commit()
+    connection.close()
 
-print("Задачи в базе данных:")  # Просто печатаем заголовок, чтобы вывод выглядел понятнее.
-for row in rows:  # Перебираем по одной строке результата (каждая строка - это кортеж).
-    task_id = row[0]  # В кортеже первый элемент (индекс 0) - это id.
-    title = row[1]  # Второй элемент (индекс 1) - это title.
-    print(task_id, "-", title)  # Выводим задачу «id - title» обычным print.
+    print(f"База данных {DATABASE} успешно настроена с тестовыми записями!")
 
-conn.close()  # Закрываем соединение с БД – хорошая привычка (освобождает ресурсы и завершает работу с файлом).
+
+if __name__ == "__main__":
+    configure_database()

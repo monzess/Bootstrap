@@ -1,22 +1,26 @@
 import sqlite3
+from datetime import datetime
 
-DB_NAME = "todo.db"
+# Имя файла базы данных
+import os
+DB_NAME = os.path.join(os.path.dirname(__file__), "todo.db")
 
 
-def add_is_done_column():
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
+def add_completion_field():
+    """Добавление нового поля для отслеживания статуса выполнения задач"""
+    connection = sqlite3.connect(DB_FILE)
+    cursor = connection.cursor()
 
-    # Добавляем поле is_done со значением по умолчанию 0 (не выполнено)
     try:
-        cursor.execute("ALTER TABLE tasks ADD COLUMN is_done INTEGER DEFAULT 0")
-        print("Поле is_done успешно добавлено!")
-    except sqlite3.OperationalError as e:
-        print("Поле уже существует или другая ошибка:", e)
+        # Добавление колонки completed с значением по умолчанию 0
+        cursor.execute("ALTER TABLE items ADD COLUMN completed INTEGER DEFAULT 0")
+        print(f"Поле completed успешно добавлено в таблицу items на {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    except sqlite3.OperationalError as error:
+        print(f"Ошибка при добавлении поля: {error}")
 
-    conn.commit()
-    conn.close()
+    connection.commit()
+    connection.close()
 
 
 if __name__ == "__main__":
-    add_is_done_column()
+    add_completion_field()
